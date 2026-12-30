@@ -4,6 +4,24 @@
 <div class="form-tools"><div><button class="form-nav" type="button" id="closeForm">← All forms</button><h3 id="formTitle"></h3><p id="formDesc"></p></div><a id="originalLink" class="btn secondary sm" target="_blank" rel="noopener">Official source ↗</a></div>
 <div class="form-privacy" id="formPrivacy">Use fictional sample information only. This is not an official submission.</div>
 <form id="digitalForm"><div id="formFields" class="fields"></div><p class="staff" style="margin:16px 0 0">* Required for the example completed form. Staff-only fields are blank in the downloaded PDF. Typed names are not verified electronic signatures.</p>
-<div class="form-options"><button type="submit" class="btn">Save completed PDF</button><button type="button" id="blankPDF" class="btn secondary">Download blank fillable PDF</button><button type="button" id="sharePDF" class="btn secondary">Share PDF / email</button><button type="button" id="emailForm" class="btn secondary">Open email draft</button><button type="reset" class="btn subtle">Clear form</button></div>
+<section id="emailSteps" class="email-steps hidden" aria-labelledby="emailStepsTitle">
+<h4 id="emailStepsTitle">Ready to send your application?</h4>
+<div class="email-step">
+<h5>Step 1 — Copy the shelter's email address</h5>
+<p id="copyInstructions">You'll need to paste this into the To field of your email.</p>
+<label class="email-address-label" for="emailRecipient">Demo email address</label>
+<div class="email-address-row"><input id="emailRecipient" type="text" readonly autocomplete="off" spellcheck="false" aria-describedby="recipientNote"><button type="button" id="copyEmail" class="btn secondary" aria-describedby="copyInstructions">Copy Email Address</button></div>
+<p class="email-note" id="recipientNote">This is a non-deliverable test address. Use fictional information and do not send a demo application. The county must approve the actual recipient.</p>
+<p class="email-feedback" id="copyEmailStatus" role="status" aria-live="polite" aria-atomic="true"></p>
+</div>
+<div class="email-step">
+<h5>Step 2 — Email your completed application</h5>
+<p id="emailInstructions">Choose your email app from the share menu, paste the copied address into the To field and check that the completed PDF is attached before sending. For this demo, do not send the message.</p>
+<button type="button" id="sharePDF" class="btn" aria-describedby="emailInstructions">Email Completed PDF</button>
+<p class="email-note">If sharing is unavailable, your PDF will download first. Attach it manually in your email app.</p>
+<p id="deliveryStatus" class="email-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+</div>
+</section>
+<div class="form-options"><button type="submit" class="btn secondary">Save Completed PDF</button><button type="button" id="blankPDF" class="btn secondary">Download Blank PDF</button><button type="reset" class="btn subtle">Clear form</button></div>
 </form><div id="formStatus" role="status" aria-live="polite" class="status"></div>
 </div></div></section></main><footer class="footer"><div class="wrap"><div class="footgrid"><div><h3>Licking County Dog Shelter &amp; Adoption Center</h3><p>Every dog deserves a way home.</p><a href="https://dogwarden.wixsite.com/licking-county-dog-s">Official shelter website</a><br><a href="tel:+17403496563">(740) 349-6563</a></div><div><h3>Get involved</h3><a href="adopt.html">Adopt</a><br><a href="foster.html">Foster concept</a><br><a href="volunteer.html">Volunteer</a><br><a href="support.html">Support</a></div><div><h3>County services</h3><a href="lost-found.html">Lost &amp; found</a><br><a href="services.html">Dog Warden services</a><br><a href="forms.html">Forms</a><br><a href="contact.html">FAQ &amp; contact</a></div></div><div class="legal">Independent redesign concept for county review. Not the official county website. Do not enter real personal information in demonstration forms. <a href="review.html">Review changes and open questions</a>.</div></div></footer></body></html>

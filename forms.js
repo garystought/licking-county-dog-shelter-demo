@@ -87,6 +87,9 @@ configs.followup=proposed('Adoption follow-up','Share sample feedback about a do
 configs.rescue=proposed('Rescue partnership interest','Express interest in helping with eligible rescue transfers.',[group('Organization'),f('org','Rescue organization name','text',true),f('name','Contact name','text',true),f('email','Email','email',true),f('phone','Phone','tel',true),f('website','Website'),f('county','Service area'),group('Placement support'),f('scope','Types of dogs and placements you can support','textarea'),f('capacity','Typical placement capacity'),f('transport','Transportation availability','textarea'),f('vet','Veterinary and foster support (describe generally)','textarea'),f('references','Relevant affiliations or references','textarea'),...sign],'Proposed introductory interest form, not a qualification decision or transfer agreement. County staff must verify rescue partners.');
 
 const formGrid=document.getElementById('formGrid'),panel=document.getElementById('formPanel'),form=document.getElementById('digitalForm'),fields=document.getElementById('formFields'),status=document.getElementById('formStatus');let active=null;
+// The public demo must never contain a real application recipient. Replace only after county approval.
+const demoEmailRecipient='dog-shelter@example.invalid';
+const emailSteps=document.getElementById('emailSteps'),emailRecipient=document.getElementById('emailRecipient'),copyEmailStatus=document.getElementById('copyEmailStatus'),deliveryStatus=document.getElementById('deliveryStatus');
 function el(tag,props={},text=''){const n=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')n.className=v;else n.setAttribute(k,v)}if(text)n.textContent=text;return n}
 function valueOf(id){return form?.elements.namedItem(id)?.value||''}
 function ageYears(){const dob=valueOf('dobLocal');if(!/^\d{4}-\d{2}-\d{2}$/.test(dob))return NaN;const [yr,m,d]=dob.split('-').map(Number);const now=new Date();let age=now.getFullYear()-yr;if(now.getMonth()+1<m||(now.getMonth()+1===m&&now.getDate()<d))age--;return age}
@@ -98,7 +101,7 @@ function exportFields(c,blank){let group=null,result=[];for(const spec of c.fiel
 for(const [key,c] of Object.entries(configs)){const a=el('article',{class:'card form-card'});a.append(el('span',{class:'pill'},c.proposed?'Proposed workflow':'Existing workflow'),el('h3',{},c.title),el('p',{},c.summary));a.append(el('button',{class:'btn sm',type:'button','data-form':key},'Open fillable form →'));if(c.original)a.append(el('a',{class:'source',href:c.original,target:'_blank',rel:'noopener'},'Official source ↗'));formGrid.append(a)}
 function showStatus(msg){status.textContent=msg;status.classList.add('active')}
 function modified(){return Array.from(form.elements).some(x=>x.name&&!x.disabled&&!x.readOnly&&(x.type==='checkbox'?x.checked:x.value))}
-function openForm(key,scroll=true){if(!configs[key])return;if(active===key&&!panel.classList.contains('hidden'))return;if(active&&modified()&&!confirm('Switch forms? Unsaved entries will be cleared.'))return;active=key;const c=configs[key];document.getElementById('formTitle').textContent=c.title;document.getElementById('formDesc').textContent=c.desc;const source=document.getElementById('originalLink');source.hidden=!c.original;if(c.original)source.href=c.original;document.getElementById('formPrivacy').textContent=c.privacy||'Fictional sample information only. Not an official submission.';document.getElementById('emailForm').classList.toggle('hidden',!!c.noEmail);document.getElementById('sharePDF').classList.toggle('hidden',!!c.noEmail);fields.replaceChildren();status.classList.remove('active');let staff=false;
+function openForm(key,scroll=true){if(!configs[key])return;if(active===key&&!panel.classList.contains('hidden'))return;if(active&&modified()&&!confirm('Switch forms? Unsaved entries will be cleared.'))return;active=key;const c=configs[key];document.getElementById('formTitle').textContent=c.title;document.getElementById('formDesc').textContent=c.desc;const source=document.getElementById('originalLink');source.hidden=!c.original;if(c.original)source.href=c.original;document.getElementById('formPrivacy').textContent=c.privacy||'Fictional sample information only. Not an official submission.';emailSteps.classList.toggle('hidden',!!c.noEmail);emailRecipient.value=c.noEmail?'':demoEmailRecipient;copyEmailStatus.textContent='';deliveryStatus.textContent='';fields.replaceChildren();status.classList.remove('active');let staff=false;
  for(const [i,spec] of c.fields.entries()){
  if(spec.group){staff=!!spec.staff;if(!staff)fields.append(el('h4',{'data-spec':'group-'+i},spec.group));continue}if(spec.note){fields.append(el('p',{class:'form-section-note'},spec.note));continue}if(staff||spec.staff)continue;
  let label=el('label',{class:'field'+(['textarea','check'].includes(spec.type)?' full':''),'data-spec':spec.id});const title=el('span',{},spec.label);if(spec.req)title.append(el('span',{class:'required'},' *'));let input;
@@ -109,7 +112,7 @@ function openForm(key,scroll=true){if(!configs[key])return;if(active===key&&!pan
 form.addEventListener('input',syncConditions);form.addEventListener('change',syncConditions);
 document.addEventListener('click',e=>{const trigger=e.target.closest('[data-form]');if(!trigger)return;e.preventDefault();openForm(trigger.dataset.form)});
 document.getElementById('closeForm').onclick=()=>{if(modified()&&!confirm('Close this form? Unsaved entries will be cleared.'))return;active=null;fields.replaceChildren();panel.classList.add('hidden');const url=new URL(location.href);url.searchParams.delete('form');history.replaceState(null,'',url);document.getElementById('forms').scrollIntoView();formGrid.querySelector('button')?.focus()};
-form.addEventListener('reset',e=>{if(modified()&&!confirm('Clear all current entries?'))e.preventDefault();else setTimeout(()=>{syncConditions();showStatus('Form cleared.');},0)});
+form.addEventListener('reset',e=>{if(modified()&&!confirm('Clear all current entries?'))e.preventDefault();else setTimeout(()=>{syncConditions();emailRecipient.value=active&&!configs[active].noEmail?demoEmailRecipient:'';copyEmailStatus.textContent='';deliveryStatus.textContent='';showStatus('Form cleared.');},0)});
 const initial=new URLSearchParams(location.search).get('form');if(initial&&configs[initial])openForm(initial,true);
 
 function latin(s){return String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[—–]/g,'-').replace(/…/g,'...').replace(/[^\x20-\x7E\n\r\t]/g,'?')}
@@ -135,5 +138,37 @@ function getPDF(blank=false){const c=configs[active];return {blob:pdfData(c,blan
 function downloadPdf(p){const url=URL.createObjectURL(p.blob),a=el('a',{href:url,download:p.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 form.addEventListener('submit',e=>{e.preventDefault();if(!active||!validForm())return;downloadPdf(getPDF());showStatus('PDF downloaded. Open it in your PDF viewer to verify and make any further edits. Nothing was sent.')});
 document.getElementById('blankPDF').onclick=()=>{if(!active)return;downloadPdf(getPDF(true));showStatus('Blank editable PDF downloaded. Open with a PDF viewer capable of saving form fields.')};
-document.getElementById('emailForm').onclick=()=>{if(!active||!validForm())return;downloadPdf(getPDF());const subject='DEMO - '+configs[active].title;const body='Website redesign concept for review. This is not an official submission.\n\nAttach the downloaded PDF manually if you wish to send a test to an authorized recipient.';showStatus('PDF downloaded. Your email app may open; attach the PDF manually. In this demo, the recipient is left blank. Use fictional information and do not send it to the shelter.');window.location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)};
-document.getElementById('sharePDF').onclick=async()=>{if(!active||!validForm())return;const p=getPDF(),file=new File([p.blob],p.name,{type:'application/pdf'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'Demo '+configs[active].title});showStatus('Share sheet closed. Check your selected app for attachment and delivery.')}catch(err){if(err.name!=='AbortError'){downloadPdf(p);showStatus('Sharing was unavailable. PDF downloaded; use your email app to attach it manually.')}else showStatus('Sharing canceled. Nothing was sent.')}}else{downloadPdf(p);showStatus('PDF downloaded. File sharing is unavailable in this browser; attach it manually in your email app.')}};
+// Copy before validation: applicants may need the address even if they save the PDF first.
+document.getElementById('copyEmail').onclick=async()=>{
+ if(!active||configs[active].noEmail)return;
+ const address=emailRecipient.value;
+ let copied=false;
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(address);copied=true}}catch(_){}
+ if(!copied){
+  try{emailRecipient.focus();emailRecipient.select();emailRecipient.setSelectionRange(0,address.length);copied=!!document.execCommand?.('copy')}catch(_){}
+ }
+ copyEmailStatus.textContent=copied?'Email address copied. Paste it into the To field in your email app.':'Select and copy the address manually, then paste it into the To field.';
+};
+function fallbackEmail(p,c){
+ downloadPdf(p);
+ deliveryStatus.textContent='PDF downloaded. Your email app may open with the demo address. Attach the PDF manually. Do not send the demo message.';
+ const subject='DEMO - '+c.title;
+ const body='Website redesign concept for review. Do not send this demo message.\n\nAttach the downloaded PDF manually to preview the workflow.';
+ const to=emailRecipient.value;
+ window.location.href='mailto:'+encodeURI(to)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+}
+document.getElementById('sharePDF').onclick=async()=>{
+ if(!active||configs[active].noEmail||!validForm())return;
+ const c=configs[active],p=getPDF(),file=new File([p.blob],p.name,{type:'application/pdf'});
+ let shareSupported=false;
+ try{shareSupported=typeof navigator.share==='function'&&!!navigator.canShare?.({files:[file]})}catch(_){}
+ if(!shareSupported){fallbackEmail(p,c);return}
+ deliveryStatus.textContent='Choose your email app, paste the copied address into To, and check the PDF attachment. Do not send the demo message.';
+ try{
+  await navigator.share({files:[file],title:'Demo '+c.title,text:'Demonstration only. Do not send this sample application.'});
+  deliveryStatus.textContent='Share menu closed. Review the message and PDF attachment in your chosen app. The website did not send anything automatically.';
+ }catch(err){
+  if(err.name==='AbortError')deliveryStatus.textContent='Sharing canceled. No automatic submission was made.';
+  else fallbackEmail(p,c);
+ }
+};
