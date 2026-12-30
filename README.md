@@ -1,15 +1,25 @@
-# Licking County Dog Shelter website concept
+# Licking County Dog Shelter & Adoption Center website concept — Version 2
 
-Independent, unofficial redesign prototype. It is not affiliated with or approved by the Licking County Dog Warden's Office. It must not be used to collect real reports, personal information, or signed releases until reviewed by authorized county staff.
+Independent, unofficial redesign prototype. Not affiliated with or approved by the county. Do not enter real personal information or use the demo to submit reports, applications, payments or signed releases. Use the official linked processes.
 
-## Run / publish
+## Pages
 
-Open `index.html` locally, or upload the repository contents to GitHub. Under Settings → Pages select Deploy from a branch, then the main branch and / (root). The public link will be shown in Pages settings. No build process, WordPress, Wix account, or backend is needed for the static website.
+Home, Adopt, Foster (proposed), Volunteer, Lost & Found, Dog Warden services, Support, Community, Forms center, FAQ & Contact, and Version 2 Review. Each page has a stable URL for direct navigation and QR codes. Existing Petfinder listings retain the original widget and official profile fallback. County lost/found and tag portals are linked, not duplicated. The site does not copy the current animal records or designation records.
 
-## Forms included
+## Forms
 
-Volunteer application, dog food pantry request, public records request, voluntary statement, non-emergency complaint, and community event request. The training manual is linked as a read-only reference. Each interactive form supports download of a blank native AcroForm PDF or a completed editable PDF. The form data is processed in the browser and is not uploaded, stored remotely, or automatically emailed. On compatible devices, the file share button opens the native sharing sheet. On other devices, download then attach the PDF in an email. The email draft intentionally leaves the recipient blank in the public demo. The voluntary statement does not collect SSNs or birthdates, and its email/share options are disabled pending a secure official intake process. Typed signature fields are proposed only; signed legal documents must be reviewed and accepted by authorized staff.
+Six existing workflows: volunteer application, dog food pantry request, public records request, voluntary statement, non-emergency complaint, community event request. Six proposed workflows: adoption interest, meet-and-greet, foster, day out/weekend sleepover, adoption follow-up, rescue-partnership interest.
 
-The original public PDFs and official website pages are linked beside every form. The adoption widget uses the shelter's existing Petfinder embed; if the widget fails, the official Petfinder profile is linked. For production, configure a dedicated Petfinder integration instead of depending on the existing Wix-hosted widget. Payment, licenses, official reports and records remain on official external systems. The sensitive designation list is deliberately not duplicated. Published hours on the current homepage differ from some subpages; confirm with staff.
+All use client-side layout and downloadable editable PDFs. Exact sample birth date is used in memory only, excluded from exported volunteer PDFs; the calculated age band is included. The demo assumes a 16+ volunteer minimum and requires guardian consent/name/date for age 16–17. Official published age guidance conflicts; county staff must confirm. The typed name is a proposed acknowledgment, not a verified signature. Renters see conditional housing questions on relevant proposed forms. Staff-only fields are blank in the PDF. The original policy and legal forms are authoritative; download links are not submissions. No server-side storage; share/email is optional with no prefilled recipient. Voluntary statements and complaints have sharing disabled; use the official process for real reports, evidence and sensitive identifiers. The standalone PDF writer uses a Latin/ASCII-compatible representation; verify exported text and formatting before use.
 
-Sources: https://dogwarden.wixsite.com/licking-county-dog-s and its linked pages and PDFs, reviewed December 23, 2026. Hero image is illustrative and not an actual adoptable dog.
+## QR brochure
+
+Four QR codes link to the Adopt, Foster, Volunteer and Lost & Found pages under the GitHub Pages demo URL. The letter-size printable PDF and individual PNGs (ZIP) are review copies. Confirm the permanent URLs and approval before printing for public distribution. The hero photograph is illustrative, not a confirmed adoptable dog.
+
+## Production questions
+
+See review.html. Confirm county hosting, official forms and accepted signatures, secure intake, retention, privacy, accessibility, age and hours, program approval and storage/media workflows. This prototype is not a certification of ADA compliance. External linked services and the widget need their own accessibility and availability review.
+
+## Run
+
+Serve the repository root as a static site (no build or backend needed); GitHub Pages uses the main branch. Review with fictional data only.
