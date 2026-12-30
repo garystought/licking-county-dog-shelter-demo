@@ -92,9 +92,38 @@ const demoEmailRecipient='dog-shelter@example.invalid';
 const emailSteps=document.getElementById('emailSteps'),emailRecipient=document.getElementById('emailRecipient'),copyEmailStatus=document.getElementById('copyEmailStatus'),deliveryStatus=document.getElementById('deliveryStatus');
 function el(tag,props={},text=''){const n=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')n.className=v;else n.setAttribute(k,v)}if(text)n.textContent=text;return n}
 function valueOf(id){return form?.elements.namedItem(id)?.value||''}
-function ageYears(){const dob=valueOf('dobLocal');if(!/^\d{4}-\d{2}-\d{2}$/.test(dob))return NaN;const [yr,m,d]=dob.split('-').map(Number);const now=new Date();let age=now.getFullYear()-yr;if(now.getMonth()+1<m||(now.getMonth()+1===m&&now.getDate()<d))age--;return age}
-function syncConditions(){if(!active)return;const c=configs[active];if(active==='volunteer'){const age=ageYears(),dob=form.elements.namedItem('dobLocal'),band=form.elements.namedItem('ageBracket');if(band)band.value=Number.isFinite(age)?(age<0?'Invalid date':age<16?'Under 16 — ask staff':age<18?'16–17 (guardian needed)':'18 or older'):'';if(dob)dob.setCustomValidity(Number.isFinite(age)&&age<16?'Please contact the shelter to confirm eligibility; this demo assumes a 16+ minimum.':'');}
+// Use local calendar dates rather than UTC parsing, and reject impossible or future dates.
+function localDateKey(now=new Date()){return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')}
+function dobInfo(){
+ const raw=valueOf('dobLocal'),now=new Date();
+ if(!raw)return {age:NaN,error:''};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))return {age:NaN,error:'Enter a valid date of birth.'};
+ const [yr,m,d]=raw.split('-').map(Number),date=new Date(0);
+ date.setFullYear(yr,m-1,d);date.setHours(0,0,0,0);
+ if(yr<1||date.getFullYear()!==yr||date.getMonth()+1!==m||date.getDate()!==d)return {age:NaN,error:'Enter a valid date of birth.'};
+ if(raw>localDateKey(now))return {age:NaN,error:'Date of birth cannot be in the future.'};
+ let age=now.getFullYear()-yr;
+ if(now.getMonth()+1<m||(now.getMonth()+1===m&&now.getDate()<d))age--;
+ return {age,error:''};
+}
+function ageYears(){return dobInfo().age}
+let lastConditionKey='';
+function conditionKey(){return active?JSON.stringify([active,valueOf('dobLocal'),valueOf('housing'),localDateKey()]):''}
+function syncConditions(){
+ if(!active)return;
+ const c=configs[active];
+ if(active==='volunteer'){
+  const {age,error}=dobInfo(),dob=form.elements.namedItem('dobLocal'),band=form.elements.namedItem('ageBracket');
+  const next=error?'Invalid date':!Number.isFinite(age)?'':age<16?'Under 16 — ask staff':age<18?'16–17 (guardian needed)':'18 or older';
+  if(band&&band.value!==next){
+   band.value=next;
+   const announcement=fields.querySelector('[data-age-announcement]');
+   if(announcement)announcement.textContent=next?'Calculated eligibility: '+next:'Calculated eligibility cleared.';
+  }
+  if(dob){dob.max=localDateKey();dob.setCustomValidity(error||(Number.isFinite(age)&&age<16?'Please contact the shelter to confirm eligibility; this demo assumes a 16+ minimum.':''));}
+ }
  for(const spec of c.fields){if(!spec.when||spec.staff)continue;const node=fields.querySelector('[data-spec="'+(spec.id||'group-'+c.fields.indexOf(spec))+'"]');if(!node)continue;const show=!!spec.when();node.hidden=!show;const input=spec.id?form.elements.namedItem(spec.id):null;if(input){input.disabled=!show;input.required=show&&!!spec.req;if(!show){if(input.type==='checkbox')input.checked=false;else input.value=''}}}
+ lastConditionKey=conditionKey();
 }
 function validForm(){syncConditions();return form.reportValidity()}
 function exportFields(c,blank){let group=null,result=[];for(const spec of c.fields){if(spec.group){group=spec;continue}if(spec.note||spec.localOnly)continue;if(!blank&&spec.when&&!spec.when())continue;if(group){result.push(group);group=null}result.push(spec)}return result}
@@ -105,11 +134,21 @@ function openForm(key,scroll=true){if(!configs[key])return;if(active===key&&!pan
  for(const [i,spec] of c.fields.entries()){
  if(spec.group){staff=!!spec.staff;if(!staff)fields.append(el('h4',{'data-spec':'group-'+i},spec.group));continue}if(spec.note){fields.append(el('p',{class:'form-section-note'},spec.note));continue}if(staff||spec.staff)continue;
  let label=el('label',{class:'field'+(['textarea','check'].includes(spec.type)?' full':''),'data-spec':spec.id});const title=el('span',{},spec.label);if(spec.req)title.append(el('span',{class:'required'},' *'));let input;
- if(spec.type==='check'){label.classList.add('checkfield');input=el('input',{type:'checkbox',name:spec.id});label.append(input,title)}else{label.append(title);if(spec.type==='select'){input=el('select',{name:spec.id});input.append(el('option',{value:''},'Select…'));for(const opt of spec.opts)input.append(el('option',{value:opt},opt))}else if(spec.type==='textarea')input=el('textarea',{name:spec.id,rows:'4',maxlength:'2000'});else{input=el('input',{type:spec.type,name:spec.id,maxlength:'220'});if(spec.type==='number'){input.min='0';input.max='1000';input.step='1'}if(spec.id==='dobLocal'){const now=new Date();input.max=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')}}label.append(input)}
- input.required=!!spec.req;if(spec.readOnly)input.readOnly=true;if(spec.help)label.append(el('small',{},spec.help));fields.append(label)}
+ if(spec.type==='check'){label.classList.add('checkfield');input=el('input',{type:'checkbox',name:spec.id});label.append(input,title)}else{label.append(title);if(spec.type==='select'){input=el('select',{name:spec.id});input.append(el('option',{value:''},'Select…'));for(const opt of spec.opts)input.append(el('option',{value:opt},opt))}else if(spec.type==='textarea')input=el('textarea',{name:spec.id,rows:'4',maxlength:'2000'});else{input=el('input',{type:spec.type,name:spec.id,maxlength:'220'});if(spec.type==='number'){input.min='0';input.max='1000';input.step='1'}if(spec.id==='dobLocal')input.max=localDateKey()}label.append(input)}
+ input.required=!!spec.req;if(spec.readOnly)input.readOnly=true;if(spec.help)label.append(el('small',{},spec.help));fields.append(label);
+ if(spec.id==='ageBracket')fields.append(el('span',{class:'sr-only','data-age-announcement':'','role':'status','aria-live':'polite'}));
+ if(['dobLocal','housing'].includes(spec.id)){input.addEventListener('input',syncConditions);input.addEventListener('change',refreshConditions);input.addEventListener('blur',refreshConditions)}
+ }
  panel.classList.remove('hidden');syncConditions();const url=new URL(location.href);url.searchParams.set('form',key);history.replaceState(null,'',url);if(scroll){panel.scrollIntoView({behavior:'smooth',block:'start'});panel.focus({preventScroll:true})}
 }
-form.addEventListener('input',syncConditions);form.addEventListener('change',syncConditions);
+// Native date pickers and autofill can commit a value after focus/change events.
+function refreshConditions(){syncConditions();setTimeout(syncConditions,0)}
+function checkConditionChanges(){if(active&&!document.hidden&&conditionKey()!==lastConditionKey)syncConditions()}
+form.addEventListener('input',syncConditions);form.addEventListener('change',refreshConditions);
+form.addEventListener('focusin',syncConditions);form.addEventListener('focusout',refreshConditions);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshConditions()});
+window.addEventListener('pageshow',refreshConditions);
+setInterval(checkConditionChanges,250);
 document.addEventListener('click',e=>{const trigger=e.target.closest('[data-form]');if(!trigger)return;e.preventDefault();openForm(trigger.dataset.form)});
 document.getElementById('closeForm').onclick=()=>{if(modified()&&!confirm('Close this form? Unsaved entries will be cleared.'))return;active=null;fields.replaceChildren();panel.classList.add('hidden');const url=new URL(location.href);url.searchParams.delete('form');history.replaceState(null,'',url);document.getElementById('forms').scrollIntoView();formGrid.querySelector('button')?.focus()};
 form.addEventListener('reset',e=>{if(modified()&&!confirm('Clear all current entries?'))e.preventDefault();else setTimeout(()=>{syncConditions();emailRecipient.value=active&&!configs[active].noEmail?demoEmailRecipient:'';copyEmailStatus.textContent='';deliveryStatus.textContent='';showStatus('Form cleared.');},0)});
