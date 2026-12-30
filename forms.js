@@ -107,7 +107,7 @@ function dobInfo(){
  return {age,error:''};
 }
 function ageYears(){return dobInfo().age}
-let lastConditionKey='';
+let lastConditionKey='',validationAction=null;
 function conditionKey(){return active?JSON.stringify([active,valueOf('dobLocal'),valueOf('housing'),localDateKey()]):''}
 function syncConditions(){
  if(!active)return;
@@ -124,18 +124,76 @@ function syncConditions(){
  }
  for(const spec of c.fields){if(!spec.when||spec.staff)continue;const node=fields.querySelector('[data-spec="'+(spec.id||'group-'+c.fields.indexOf(spec))+'"]');if(!node)continue;const show=!!spec.when();node.hidden=!show;const input=spec.id?form.elements.namedItem(spec.id):null;if(input){input.disabled=!show;input.required=show&&!!spec.req;if(!show){if(input.type==='checkbox')input.checked=false;else input.value=''}}}
  lastConditionKey=conditionKey();
+ if(validationAction)updateValidation();
 }
-function validForm(){syncConditions();return form.reportValidity()}
+// Do not rely on browser validation bubbles, which may be hidden off-screen on mobile.
+function invalidControls(){
+ return Array.from(form.elements).filter(input=>input.willValidate&&!input.validity.valid);
+}
+function setFieldErrors(invalid){
+ const flagged=new Set(invalid);
+ for(const input of form.elements){
+  if(!input.name)continue;
+  const error=fields.querySelector('[data-field-error="'+input.name+'"]');
+  if(!error)continue;
+  const bad=flagged.has(input),message=bad?(input.validationMessage||'Please check this field.'):'';
+  if(bad)input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');
+  if(error.textContent!==message)error.textContent=message;
+  error.hidden=!bad;
+ }
+}
+function clearValidation(){
+ validationAction=null;
+ for(const action of ['email','save']){
+  document.getElementById(action+'Validation').hidden=true;
+  document.getElementById(action+'ValidationMessage').textContent='';
+ }
+ setFieldErrors([]);
+}
+function updateValidation(invalid=invalidControls()){
+ if(!validationAction)return;
+ if(!invalid.length){clearValidation();return;}
+ setFieldErrors(invalid);
+ const action=validationAction,other=action==='email'?'save':'email';
+ document.getElementById(other+'Validation').hidden=true;
+ const box=document.getElementById(action+'Validation'),message=document.getElementById(action+'ValidationMessage');
+ const labels=invalid.slice(0,4).map(input=>configs[active].fields.find(spec=>spec.id===input.name)?.label||'Required field');
+ const more=invalid.length>labels.length?' and '+(invalid.length-labels.length)+' more':'';
+ const next='Form not complete. '+(invalid.length===1?'1 field needs':invalid.length+' fields need')+' attention. Scroll up to complete or correct the required fields before '+(action==='email'?'emailing':'saving')+'. Check: '+labels.join('; ')+more+'.';
+ box.hidden=false;
+ if(message.textContent!==next)message.textContent=next;
+}
+function validForm(action='save'){
+ syncConditions();
+ const invalid=invalidControls();
+ if(!invalid.length){clearValidation();return true;}
+ validationAction=action;
+ updateValidation(invalid);
+ const box=document.getElementById(action+'Validation');
+ box.focus({preventScroll:true});box.scrollIntoView({block:'nearest'});
+ return false;
+}
+function goToInvalidField(){
+ syncConditions();
+ const first=invalidControls()[0];
+ if(!first)return;
+ first.focus({preventScroll:true});
+ first.scrollIntoView({block:'center'});
+}
 function exportFields(c,blank){let group=null,result=[];for(const spec of c.fields){if(spec.group){group=spec;continue}if(spec.note||spec.localOnly)continue;if(!blank&&spec.when&&!spec.when())continue;if(group){result.push(group);group=null}result.push(spec)}return result}
 for(const [key,c] of Object.entries(configs)){const a=el('article',{class:'card form-card'});a.append(el('span',{class:'pill'},c.proposed?'Proposed workflow':'Existing workflow'),el('h3',{},c.title),el('p',{},c.summary));a.append(el('button',{class:'btn sm',type:'button','data-form':key},'Open fillable form →'));if(c.original)a.append(el('a',{class:'source',href:c.original,target:'_blank',rel:'noopener'},'Official source ↗'));formGrid.append(a)}
 function showStatus(msg){status.textContent=msg;status.classList.add('active')}
 function modified(){return Array.from(form.elements).some(x=>x.name&&!x.disabled&&!x.readOnly&&(x.type==='checkbox'?x.checked:x.value))}
-function openForm(key,scroll=true){if(!configs[key])return;if(active===key&&!panel.classList.contains('hidden'))return;if(active&&modified()&&!confirm('Switch forms? Unsaved entries will be cleared.'))return;active=key;const c=configs[key];document.getElementById('formTitle').textContent=c.title;document.getElementById('formDesc').textContent=c.desc;const source=document.getElementById('originalLink');source.hidden=!c.original;if(c.original)source.href=c.original;document.getElementById('formPrivacy').textContent=c.privacy||'Fictional sample information only. Not an official submission.';emailSteps.classList.toggle('hidden',!!c.noEmail);emailRecipient.value=c.noEmail?'':demoEmailRecipient;copyEmailStatus.textContent='';deliveryStatus.textContent='';fields.replaceChildren();status.classList.remove('active');let staff=false;
+function openForm(key,scroll=true){if(!configs[key])return;if(active===key&&!panel.classList.contains('hidden'))return;if(active&&modified()&&!confirm('Switch forms? Unsaved entries will be cleared.'))return;active=key;const c=configs[key];document.getElementById('formTitle').textContent=c.title;document.getElementById('formDesc').textContent=c.desc;const source=document.getElementById('originalLink');source.hidden=!c.original;if(c.original)source.href=c.original;document.getElementById('formPrivacy').textContent=c.privacy||'Fictional sample information only. Not an official submission.';emailSteps.classList.toggle('hidden',!!c.noEmail);emailRecipient.value=c.noEmail?'':demoEmailRecipient;copyEmailStatus.textContent='';deliveryStatus.textContent='';clearValidation();fields.replaceChildren();status.classList.remove('active');let staff=false;
  for(const [i,spec] of c.fields.entries()){
  if(spec.group){staff=!!spec.staff;if(!staff)fields.append(el('h4',{'data-spec':'group-'+i},spec.group));continue}if(spec.note){fields.append(el('p',{class:'form-section-note'},spec.note));continue}if(staff||spec.staff)continue;
- let label=el('label',{class:'field'+(['textarea','check'].includes(spec.type)?' full':''),'data-spec':spec.id});const title=el('span',{},spec.label);if(spec.req)title.append(el('span',{class:'required'},' *'));let input;
+ let label=el('label',{class:'field'+(['textarea','check'].includes(spec.type)?' full':''),'data-spec':spec.id});const title=el('span',{id:'label-'+spec.id},spec.label);if(spec.req)title.append(el('span',{class:'required'},' *'));let input;
  if(spec.type==='check'){label.classList.add('checkfield');input=el('input',{type:'checkbox',name:spec.id});label.append(input,title)}else{label.append(title);if(spec.type==='select'){input=el('select',{name:spec.id});input.append(el('option',{value:''},'Select…'));for(const opt of spec.opts)input.append(el('option',{value:opt},opt))}else if(spec.type==='textarea')input=el('textarea',{name:spec.id,rows:'4',maxlength:'2000'});else{input=el('input',{type:spec.type,name:spec.id,maxlength:'220'});if(spec.type==='number'){input.min='0';input.max='1000';input.step='1'}if(spec.id==='dobLocal')input.max=localDateKey()}label.append(input)}
- input.required=!!spec.req;if(spec.readOnly)input.readOnly=true;if(spec.help)label.append(el('small',{},spec.help));fields.append(label);
+ input.setAttribute('aria-labelledby','label-'+spec.id);input.required=!!spec.req;if(spec.readOnly)input.readOnly=true;const helpIds=[];
+ if(spec.help){const helpId='help-'+spec.id;label.append(el('small',{id:helpId},spec.help));helpIds.push(helpId);}
+ if(!spec.readOnly){const errorId='error-'+spec.id;const error=el('small',{class:'field-error',id:errorId,'data-field-error':spec.id});error.hidden=true;label.append(error);helpIds.push(errorId);}
+ if(helpIds.length)input.setAttribute('aria-describedby',helpIds.join(' '));
+ fields.append(label);
  if(spec.id==='ageBracket')fields.append(el('span',{class:'sr-only','data-age-announcement':'','role':'status','aria-live':'polite'}));
  if(['dobLocal','housing'].includes(spec.id)){input.addEventListener('input',syncConditions);input.addEventListener('change',refreshConditions);input.addEventListener('blur',refreshConditions)}
  }
@@ -149,9 +207,11 @@ form.addEventListener('focusin',syncConditions);form.addEventListener('focusout'
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshConditions()});
 window.addEventListener('pageshow',refreshConditions);
 setInterval(checkConditionChanges,250);
+document.getElementById('emailFixFields').onclick=goToInvalidField;
+document.getElementById('saveFixFields').onclick=goToInvalidField;
 document.addEventListener('click',e=>{const trigger=e.target.closest('[data-form]');if(!trigger)return;e.preventDefault();openForm(trigger.dataset.form)});
-document.getElementById('closeForm').onclick=()=>{if(modified()&&!confirm('Close this form? Unsaved entries will be cleared.'))return;active=null;fields.replaceChildren();panel.classList.add('hidden');const url=new URL(location.href);url.searchParams.delete('form');history.replaceState(null,'',url);document.getElementById('forms').scrollIntoView();formGrid.querySelector('button')?.focus()};
-form.addEventListener('reset',e=>{if(modified()&&!confirm('Clear all current entries?'))e.preventDefault();else setTimeout(()=>{syncConditions();emailRecipient.value=active&&!configs[active].noEmail?demoEmailRecipient:'';copyEmailStatus.textContent='';deliveryStatus.textContent='';showStatus('Form cleared.');},0)});
+document.getElementById('closeForm').onclick=()=>{if(modified()&&!confirm('Close this form? Unsaved entries will be cleared.'))return;clearValidation();active=null;fields.replaceChildren();panel.classList.add('hidden');const url=new URL(location.href);url.searchParams.delete('form');history.replaceState(null,'',url);document.getElementById('forms').scrollIntoView();formGrid.querySelector('button')?.focus()};
+form.addEventListener('reset',e=>{if(modified()&&!confirm('Clear all current entries?'))e.preventDefault();else setTimeout(()=>{clearValidation();syncConditions();emailRecipient.value=active&&!configs[active].noEmail?demoEmailRecipient:'';copyEmailStatus.textContent='';deliveryStatus.textContent='';showStatus('Form cleared.');},0)});
 const initial=new URLSearchParams(location.search).get('form');if(initial&&configs[initial])openForm(initial,true);
 
 function latin(s){return String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[—–]/g,'-').replace(/…/g,'...').replace(/[^\x20-\x7E\n\r\t]/g,'?')}
@@ -197,7 +257,7 @@ function fallbackEmail(p,c){
  window.location.href='mailto:'+encodeURI(to)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
 }
 document.getElementById('sharePDF').onclick=async()=>{
- if(!active||configs[active].noEmail||!validForm())return;
+ if(!active||configs[active].noEmail||!validForm('email'))return;
  const c=configs[active],p=getPDF(),file=new File([p.blob],p.name,{type:'application/pdf'});
  let shareSupported=false;
  try{shareSupported=typeof navigator.share==='function'&&!!navigator.canShare?.({files:[file]})}catch(_){}

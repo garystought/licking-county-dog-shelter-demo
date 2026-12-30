@@ -29,3 +29,14 @@
 /* Prevent native mobile date controls from exceeding their grid cell. */
 .field input[type=date]{display:block;min-width:0;max-width:100%;min-inline-size:0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* Visible, keyboard-accessible validation feedback at the action and at each problem field. */
+.validation-feedback{width:100%;flex-basis:100%;margin:12px 0;padding:14px;border:2px solid #a23226;border-radius:8px;background:#fff2ed;color:#74271d}
+.validation-feedback[hidden]{display:none!important}
+.form-shell .validation-feedback p,.form-shell .email-step .validation-feedback p{color:#74271d;font-weight:700;margin:0 0 10px;overflow-wrap:anywhere}
+.validation-feedback .btn{min-width:0;width:100%;max-width:360px}
+.validation-feedback:focus{outline:3px solid #22624f;outline-offset:3px}
+.field input[aria-invalid=true],.field select[aria-invalid=true],.field textarea[aria-invalid=true]{border:2px solid #a23226}
+.field .field-error{font-size:13px;font-weight:700;color:#74271d}
+.field :is(input,select,textarea){scroll-margin-top:105px;scroll-margin-bottom:40px}
+@media print{.validation-feedback,.field-error{display:none!important}}
